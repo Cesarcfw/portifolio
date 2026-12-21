@@ -8,17 +8,26 @@ Portfólio para apresentação da atuação de César em desenvolvimento Backend
 
 ## 📸 Demonstração
 
+Capturas da versão bilíngue do portfólio, com os projetos públicos da e-simon.
+
 ### Página inicial
 
-![Página inicial do portfólio](./docs/images/home.png)
+![Página inicial em inglês, com apresentação e projetos em destaque](./docs/images/home.png)
 
 ### Projetos
 
-![Página de projetos](./docs/images/projects.png)
+![Página de projetos em inglês, com trabalhos profissionais e repositórios do GitHub](./docs/images/projects.png)
+
+<details>
+<summary>Ver a página de projetos no celular (390 px)</summary>
+
+![Página de projetos em inglês no celular, com os projetos organizados em uma coluna](./docs/images/projects-mobile.png)
+
+</details>
 
 ### Painel administrativo
 
-![Painel administrativo](./docs/images/admin.png)
+![Painel administrativo em inglês, na aba de gerenciamento de projetos](./docs/images/admin.png)
 
 ## ✨ Funcionalidades
 
@@ -116,7 +125,7 @@ Os códigos retornados pela API e as orientações de diagnóstico estão em [do
    Copy-Item frontend/.env.example frontend/.env
    ```
 
-4. Preencha as variáveis necessárias. Para desenvolvimento local, mantenha `VITE_API_URL=http://localhost:3000` e configure uma instância PostgreSQL acessível pelo backend.
+4. Em `backend/.env`, configure `DATABASE_URL` e `JWT_SECRET`. Para usar a Aiven, configure também `POSTGRES_SSL_CA_BASE64` com a CA do serviço. Defina `ADMIN_SETUP_KEY` se for criar o primeiro administrador.
 
 5. Crie previamente o banco indicado por `DATABASE_URL` e execute a migração de tabelas a partir da raiz:
 
@@ -124,13 +133,28 @@ Os códigos retornados pela API e as orientações de diagnóstico estão em [do
    npm run db:migrate
    ```
 
-6. Inicie frontend e backend em paralelo:
+6. Inicie o backend na porta 3000:
 
    ```bash
-   npm run dev
+   npm start --prefix backend
    ```
 
-Com a configuração padrão presente no código, o frontend fica disponível em `http://localhost:5173` e a API em `http://localhost:3000`. Também é possível iniciar cada parte separadamente com `npm run dev:frontend` e `npm run dev:backend`.
+7. Em outro terminal, inicie o frontend com o proxy local. Assim, a prévia usa a API da sua máquina mesmo quando o `frontend/.env` aponta para o site publicado.
+
+   **Windows PowerShell**
+
+   ```powershell
+   $env:VITE_API_URL = 'http://127.0.0.1:3000'
+   npm run dev:local --prefix frontend
+   ```
+
+   **Bash**
+
+   ```bash
+   VITE_API_URL=http://127.0.0.1:3000 npm run dev:local --prefix frontend
+   ```
+
+   Abra [o frontend local](http://127.0.0.1:5174/) ou use a URL exibida pelo Vite se a porta mudar. Para o cadastro inicial do administrador, consulte o [README do backend](./backend/README.md).
 
 Antes de publicar, execute a verificação local completa:
 
