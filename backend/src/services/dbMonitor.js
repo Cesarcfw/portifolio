@@ -23,9 +23,9 @@ async function notifyFailure(dbError) {
       subject: 'Falha de conexão com o banco de dados',
       html: `
         <h2 style="color: #d9534f;">Falha de conexão com o banco de dados</h2>
-        <p>Uma consulta do portfólio não conseguiu acessar o serviço MySQL.</p>
+        <p>Uma consulta do portfólio não conseguiu acessar o serviço PostgreSQL.</p>
         <p>Verifique o estado da instância, as credenciais, a rede e o certificado TLS no provedor.</p>
-        <p style="color: gray; font-size: 12px;"><strong>Erro técnico:</strong> ${escapeHtml(dbError.message || dbError)}</p>
+        <p style="color: gray; font-size: 12px;"><strong>Código técnico:</strong> ${escapeHtml(dbError.code || dbError.name || 'DATABASE_UNAVAILABLE')}</p>
         <hr />
         <p><small>Este alerta foi acionado pelo acesso de um visitante.</small></p>
       `

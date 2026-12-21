@@ -12,12 +12,7 @@ require('dotenv').config()
 const pool = require('./database/connection')
 const dbMonitor = require('./services/dbMonitor')
 
-async function ensureColumn(table, column, definition) {
-  const [rows] = await pool.query(`SHOW COLUMNS FROM \`${table}\` LIKE ?`, [column])
-  if (rows.length === 0) {
-    await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`)
-  }
-}
+const { prepareDatabase } = require('./database/schema')
 
 const authRoutes = require('./routes/authRoutes')
 const projectRoutes = require('./routes/projectRoutes')
@@ -132,58 +127,9 @@ server.listen(PORT, async () => {
 
   // Testa o banco e garante o schema independentemente da configuração de e-mail.
   try {
-      await pool.query('SELECT 1')
-      console.log('Conexão com o banco testada com sucesso no boot.')
-      dbMonitor.notifyRecovery()
-
-      // Auto-migração das tabelas adicionais
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS settings (
-          setting_key   VARCHAR(100) PRIMARY KEY,
-          setting_value TEXT
-        )
-      `)
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS skills (
-          id          INT AUTO_INCREMENT PRIMARY KEY,
-          name        VARCHAR(50) NOT NULL,
-          name_en     VARCHAR(50) DEFAULT '',
-          category    VARCHAR(50) NOT NULL,
-          category_en VARCHAR(50) DEFAULT '',
-          level       INT DEFAULT 80,
-          color       VARCHAR(20) DEFAULT '#00f0ff',
-          created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-      `)
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS experiences (
-          id          INT AUTO_INCREMENT PRIMARY KEY,
-          company     VARCHAR(100) NOT NULL,
-          company_en  VARCHAR(100) DEFAULT '',
-          role        VARCHAR(100) NOT NULL,
-          role_en     VARCHAR(100) DEFAULT '',
-          period      VARCHAR(50) NOT NULL,
-          period_en   VARCHAR(50) DEFAULT '',
-          description TEXT,
-          description_en TEXT,
-          techs       VARCHAR(255) DEFAULT '',
-          type        VARCHAR(20) DEFAULT 'work',
-          order_index INT DEFAULT 0,
-          created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-      `)
-      await ensureColumn('projects', 'title_en', "VARCHAR(100) DEFAULT ''")
-      await ensureColumn('projects', 'description_en', 'TEXT')
-      await ensureColumn('skills', 'name_en', "VARCHAR(50) DEFAULT ''")
-      await ensureColumn('skills', 'category_en', "VARCHAR(50) DEFAULT ''")
-      await ensureColumn('experiences', 'company_en', "VARCHAR(100) DEFAULT ''")
-      await ensureColumn('experiences', 'role_en', "VARCHAR(100) DEFAULT ''")
-      await ensureColumn('experiences', 'period_en', "VARCHAR(50) DEFAULT ''")
-      await ensureColumn('experiences', 'description_en', 'TEXT')
-      console.log('Auto-migrações concluídas no boot.')
-
+    await prepareDatabase(pool, async client => {
       // Seeding das tabelas se vazias
-      const [skillsCount] = await pool.query('SELECT COUNT(*) as count FROM skills')
+      const { rows: skillsCount } = await client.query('SELECT COUNT(*)::integer AS count FROM skills')
       if (skillsCount[0].count === 0) {
         console.log('Seeding default skills...')
         const defaultSkillsSeed = [
@@ -217,15 +163,15 @@ server.listen(PORT, async () => {
           Infraestrutura: 'Infrastructure'
         }
         for (const skill of defaultSkillsSeed) {
-          await pool.query(
-            'INSERT INTO skills (name, name_en, category, category_en, level, color) VALUES (?, ?, ?, ?, ?, ?)',
+          await client.query(
+            'INSERT INTO skills (name, name_en, category, category_en, level, color) VALUES ($1, $2, $3, $4, $5, $6)',
             [skill.name, skill.name, skill.category, categoryTranslations[skill.category], skill.level, skill.color]
           )
         }
         console.log('Skills semeadas com sucesso!')
       }
 
-      const [experiencesCount] = await pool.query('SELECT COUNT(*) as count FROM experiences')
+      const { rows: experiencesCount } = await client.query('SELECT COUNT(*)::integer AS count FROM experiences')
       if (experiencesCount[0].count === 0) {
         console.log('Seeding default experiences...')
         const defaultExpSeed = [
@@ -270,15 +216,18 @@ server.listen(PORT, async () => {
           }
         ]
         for (const exp of defaultExpSeed) {
-          await pool.query(
-            'INSERT INTO experiences (company, company_en, role, role_en, period, period_en, description, description_en, techs, type, order_index) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          await client.query(
+            'INSERT INTO experiences (company, company_en, role, role_en, period, period_en, description, description_en, techs, type, order_index) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
             [exp.company, exp.company_en, exp.role, exp.role_en, exp.period, exp.period_en, exp.description, exp.description_en, exp.techs, exp.type, exp.order_index]
           )
         }
         console.log('Experiências semeadas com sucesso!')
       }
+    })
+    console.log('Schema PostgreSQL verificado no boot.')
+    dbMonitor.notifyRecovery()
   } catch (dbError) {
-    console.error('Falha ao conectar no banco no boot:', dbError.message)
+    console.error('Falha ao conectar no banco no boot:', dbError.code || dbError.name)
     dbMonitor.notifyFailure(dbError)
   }
 })

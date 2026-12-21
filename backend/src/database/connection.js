@@ -1,20 +1,10 @@
-const mysql = require('mysql2/promise')
+const { Pool } = require('pg')
 require('dotenv').config()
-const { createDatabaseSslConfig } = require('./sslConfig')
+const { createPostgresConfig } = require('./postgresConfig')
 
-const pool = mysql.createPool({
-  host:     process.env.DB_HOST,
-  port:     process.env.DB_PORT,
-  database: process.env.DB_NAME,
-  user:     process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  waitForConnections: true,
-  connectionLimit: 10,
-  ssl: createDatabaseSslConfig({
-    host: process.env.DB_HOST,
-    caBase64: process.env.DB_SSL_CA_BASE64,
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED
-  })
+const pool = new Pool(createPostgresConfig(process.env))
+pool.on('error', error => {
+  console.error('Falha em conexão ociosa do PostgreSQL:', error.code || error.name)
 })
 
 module.exports = pool

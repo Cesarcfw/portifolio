@@ -1,6 +1,6 @@
 # Portfólio — César | Backend e Full Stack
 
-Portfólio para apresentação da atuação de César em desenvolvimento Backend e Full Stack, com projetos, habilidades, experiências, formulário de contato e painel administrativo autenticado. O projeto separa a interface React de uma API REST em Node.js, persiste os dados em MySQL e distribui atualizações por Socket.IO.
+Portfólio para apresentação da atuação de César em desenvolvimento Backend e Full Stack, com projetos, habilidades, experiências, formulário de contato e painel administrativo autenticado. O projeto separa a interface React de uma API REST em Node.js, persiste os dados em PostgreSQL e distribui atualizações por Socket.IO.
 
 ## 🌐 Projeto publicado
 
@@ -48,7 +48,7 @@ Portfólio para apresentação da atuação de César em desenvolvimento Backend
 ### Backend
 
 - Node.js e Express 5.
-- MySQL com `mysql2`.
+- PostgreSQL com `pg`.
 - JSON Web Token e bcrypt.
 - Socket.IO.
 - Resend.
@@ -58,7 +58,7 @@ Portfólio para apresentação da atuação de César em desenvolvimento Backend
 
 - Vercel para o frontend.
 - Render para o backend.
-- Aiven para o banco MySQL.
+- Aiven para o PostgreSQL.
 
 O arquivo de configuração da Vercel está versionado no frontend. Render e Aiven correspondem à infraestrutura operacional documentada do projeto; suas configurações de painel e credenciais não fazem parte do repositório.
 
@@ -72,7 +72,7 @@ flowchart LR
     VF --> F[React / Vite]
     F -->|API REST| B[Node.js / Express no Render]
     F <-->|Socket.IO| B
-    B --> DB[(MySQL no Aiven)]
+    B --> DB[(PostgreSQL na Aiven)]
     B --> GH[GitHub API]
     B --> R[Resend]
 ```
@@ -84,7 +84,7 @@ Os códigos retornados pela API e as orientações de diagnóstico estão em [do
 
 - Node.js `^20.19.0` ou `>=22.12.0`, conforme `engines` e o requisito do Vite instalado.
 - npm.
-- MySQL.
+- PostgreSQL.
 - Git.
 
 ## 🚀 Como executar localmente
@@ -116,9 +116,9 @@ Os códigos retornados pela API e as orientações de diagnóstico estão em [do
    Copy-Item frontend/.env.example frontend/.env
    ```
 
-4. Preencha as variáveis necessárias. Para desenvolvimento local, mantenha `VITE_API_URL=http://localhost:3000` e configure uma instância MySQL acessível pelo backend.
+4. Preencha as variáveis necessárias. Para desenvolvimento local, mantenha `VITE_API_URL=http://localhost:3000` e configure uma instância PostgreSQL acessível pelo backend.
 
-5. Crie previamente o banco indicado por `DB_NAME` e execute a migração de tabelas a partir da raiz:
+5. Crie previamente o banco indicado por `DATABASE_URL` e execute a migração de tabelas a partir da raiz:
 
    ```bash
    npm run db:migrate
@@ -149,13 +149,8 @@ Esse comando executa os testes do backend, os testes do cliente HTTP do frontend
 | `NODE_ENV` | Ambiente da API; use `production` no deploy e `development` localmente. |
 | `PORT` | Porta HTTP da API; o código usa `3000` quando não informada. |
 | `FRONTEND_URL` | Origens HTTP/HTTPS autorizadas pelo CORS e URL usada nos links de recuperação; aceita valores sem caminhos, separados por vírgula. |
-| `DB_HOST` | Host do servidor MySQL. |
-| `DB_PORT` | Porta do servidor MySQL. |
-| `DB_NAME` | Nome do banco de dados. |
-| `DB_USER` | Usuário do banco. |
-| `DB_PASSWORD` | Senha do banco. |
-| `DB_SSL_REJECT_UNAUTHORIZED` | Sobrescrita opcional da validação TLS. Com uma CA configurada, a validação fica ativa por padrão; use `false` somente para diagnóstico. |
-| `DB_SSL_CA_BASE64` | Certificado CA do MySQL remoto codificado em Base64. Sem esse valor, a conexão remota permanece criptografada, mas não valida a CA privada do provedor. |
+| `DATABASE_URL` | URI do PostgreSQL. |
+| `POSTGRES_SSL_CA_BASE64` | Certificado CA do PostgreSQL da Aiven em Base64. |
 | `JWT_SECRET` | Chave com pelo menos 32 caracteres usada para assinar e validar tokens JWT. |
 | `ADMIN_SETUP_KEY` | Chave secreta exigida somente na criação do primeiro administrador. |
 | `GITHUB_USERNAME` | Usuário consultado nas APIs do GitHub. |
@@ -182,11 +177,11 @@ O arquivo [`backend/src/database/migrate.js`](./backend/src/database/migrate.js)
 - `skills`: habilidades e categorias;
 - `experiences`: experiências profissionais e acadêmicas.
 
-O banco definido por `DB_NAME` deve existir antes da migração. O comando `npm run db:migrate` executa `backend/src/database/migrate.js`, que cria as tabelas, mas não cria a instância nem o banco MySQL.
+O banco definido por `DATABASE_URL` deve existir antes da migração. O comando `npm run db:migrate` cria ou atualiza as tabelas. Consulte o [README do backend](./backend/README.md) para importar dados de um MySQL ou restaurar o conteúdo do backup histórico.
 
 A migração também adiciona, em bancos existentes, as colunas de tradução usadas por projetos, habilidades e experiências. Ela preserva os textos atuais. O frontend possui um catálogo manual dos textos públicos atuais e sugere as versões inglesas conhecidas no painel; a persistência nos campos do banco só ocorre ao salvar. Textos novos sem correspondência devem ter seus campos ingleses preenchidos pelo painel administrativo.
 
-Separadamente, durante a inicialização da API, `backend/src/app.js` testa a conexão, garante a existência das tabelas `settings`, `skills` e `experiences` e insere os dados iniciais de habilidades e experiências quando as respectivas tabelas estão vazias. Esse processo é independente da configuração do serviço de e-mail.
+Separadamente, durante a inicialização da API, `backend/src/app.js` testa a conexão, garante a existência das cinco tabelas e insere os dados iniciais de habilidades e experiências quando as respectivas tabelas estão vazias. Esse processo é independente da configuração do serviço de e-mail.
 
 Não há mecanismo de reversão de schema.
 
@@ -215,7 +210,7 @@ Antes de publicar, confirme `NODE_ENV=production`, `FRONTEND_URL`, as credenciai
 - Separação de responsabilidades entre frontend e backend.
 - Criação e consumo de APIs REST.
 - Autenticação com JWT e bcrypt.
-- Integração e consultas SQL com MySQL.
+- Integração e consultas SQL com PostgreSQL.
 - Atualizações em tempo real com Socket.IO.
 - Configuração segura por variáveis de ambiente.
 - Integração com GitHub API e Resend.

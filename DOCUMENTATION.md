@@ -9,12 +9,12 @@ Este documento detalha a arquitetura, o fluxo de dados e a estrutura de diretór
 O projeto adota uma arquitetura **Cliente-Servidor (Client-Server)** desacoplada:
 * **Frontend (Cliente):** Um Single Page Application (SPA) em React (construído com Vite), utilizando TypeScript, Tailwind CSS e um contexto para alternar a interface pública entre português do Brasil e inglês.
 * **Backend (Servidor):** Uma API RESTful em Node.js com Express, que expõe endpoints para acesso aos dados e gerencia a lógica de negócios e segurança.
-* **Banco de Dados:** MySQL, responsável pela persistência de usuários, projetos, configurações, habilidades e experiências.
+* **Banco de Dados:** PostgreSQL, responsável pela persistência de usuários, projetos, configurações, habilidades e experiências.
 * **Comunicação em Tempo Real:** O `Socket.IO` permite notificar clientes conectados após alterações administrativas.
 
 ---
 
-## 2. Banco de Dados (MySQL)
+## 2. Banco de Dados (PostgreSQL)
 
 A aplicação utiliza cinco tabelas, criadas por `backend/src/database/migrate.js`:
 
@@ -48,7 +48,7 @@ O backend foi construído sob o padrão arquitetural **MVC** (Model-View-Control
 
 ### 3.1. Estrutura de Diretórios
 * `src/app.js`: Ponto de entrada. Configura o Express (incluindo `trust proxy` para rate limiting atrás de proxy reverso), restringe o CORS, adiciona cabeçalhos de segurança, integra o `http.createServer` com o `Socket.IO` e registra as rotas da API. Um middleware injeta o servidor WebSocket (`req.io`) nas requisições.
-* `src/database/connection.js`: Estabelece o pool de conexões com o MySQL por `mysql2/promise`. Conexões remotas utilizam TLS; quando `DB_SSL_CA_BASE64` é configurada, o certificado é validado por padrão. Sem a CA privada do provedor, a conexão mantém a criptografia em modo de compatibilidade, sem validação da cadeia.
+* `src/database/connection.js`: Estabelece o pool PostgreSQL com `pg`. Conexões remotas validam o host e a cadeia TLS. A CA privada da Aiven pode ser configurada em `POSTGRES_SSL_CA_BASE64`.
 * `src/models/`: Responsáveis pelas queries SQL e pelo acesso às tabelas.
   * `projectModel.js`, `userModel.js`, `settingsModel.js`, `skillsModel.js`, `experienceModel.js`.
 * `src/database/migrate.js`: Cria as tabelas utilizadas pela aplicação quando elas ainda não existem.
@@ -60,7 +60,7 @@ O backend foi construído sob o padrão arquitetural **MVC** (Model-View-Control
 * `test/security.test.js` e `test/resumePairs.test.js`: Testes unitários das validações de segurança e da associação de currículos legados usando o test runner nativo do Node.js.
 
 ### 3.2. Fluxo de Autenticação (Login e Registro)
-1. **Registro Administrativo:** A rota `POST /api/auth/register` exige `ADMIN_SETUP_KEY` na propriedade `setupKey` e aplica rate limiting. A criação usa um bloqueio exclusivo no MySQL, impedindo que requisições simultâneas ultrapassem o limite de um administrador; quando um usuário já existe, a API responde com `403 Forbidden`.
+1. **Registro Administrativo:** A rota `POST /api/auth/register` exige `ADMIN_SETUP_KEY` na propriedade `setupKey` e aplica rate limiting. A criação usa um bloqueio transacional no PostgreSQL, impedindo que requisições simultâneas ultrapassem o limite de um administrador; quando um usuário já existe, a API responde com `403 Forbidden`.
 2. **Fluxo de Login:**
    * O cliente envia `email` e `password` para `POST /api/auth/login`.
    * O `authController` busca o usuário pelo e-mail no banco.
@@ -146,6 +146,6 @@ Para entender a ligação ponta-a-ponta, veja o ciclo de vida ao mudar o "Status
 3. **Backend Middleware:** O `authMiddleware.js` intercepta a chamada, valida que o `<token>` é genuíno. A requisição é autorizada.
 4. **Backend Controller:** O Express passa a requisição para `updateSettings` em `settingsController.js`.
 5. **Backend Model:** O controller percorre as configurações enviadas e chama `settingsModel.updateSetting()`.
-6. **Banco de dados:** O model executa uma query parametrizada `INSERT ... ON DUPLICATE KEY UPDATE` no MySQL.
+6. **Banco de dados:** O model executa uma query parametrizada `INSERT ... ON CONFLICT DO UPDATE` no PostgreSQL.
 7. **WebSockets (Notificação):** O controller avisa `req.io.emit('refresh_data')`.
 8. **Frontend:** Os clientes com conexão Socket.IO ativa recebem `refresh_data`; o `App.tsx` executa `window.location.reload()` para carregar os dados atualizados.
