@@ -7,6 +7,8 @@
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "db:migrate": "node src/database/migrate.js",
+    "db:import-mysql": "node src/database/importMysql.js",
+    "db:recover-portfolio": "node src/database/recoverPortfolio.js",
     "test": "node --test"
   },
   "keywords": [],
@@ -25,6 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.22.3",
     "nodemailer": "^9.0.3",
+    "pg": "^8.16.3",
     "resend": "^6.14.0",
     "socket.io": "^4.8.3"
   },

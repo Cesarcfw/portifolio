@@ -1,41 +1,31 @@
 const pool = require('../database/connection')
+const { withTransaction } = require('../database/transaction')
 
 async function findByEmail(email) {
-  const [rows] = await pool.query(
-    'SELECT * FROM users WHERE email = ?', [email]
+  const { rows } = await pool.query(
+    'SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email]
   )
   return rows[0]
 }
 
 async function createFirstAdmin(email, passwordHash) {
-  const connection = await pool.getConnection()
-  const lockName = 'portfolio_first_admin_setup'
-  let lockAcquired = false
+  return withTransaction(pool, async client => {
+    await client.query("SET LOCAL lock_timeout = '10s'")
+    await client.query('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE')
+    const { rows: existing } = await client.query('SELECT 1 FROM users LIMIT 1')
+    if (existing.length) return { created: false }
 
-  try {
-    const [lockRows] = await connection.query('SELECT GET_LOCK(?, 10) AS acquired', [lockName])
-    lockAcquired = Number(lockRows[0]?.acquired) === 1
-    if (!lockAcquired) throw new Error('Não foi possível obter o bloqueio de criação do administrador')
-
-    const [countRows] = await connection.query('SELECT COUNT(*) AS count FROM users')
-    if (Number(countRows[0].count) > 0) return { created: false }
-
-    const [result] = await connection.query(
-      'INSERT INTO users (email, password_hash) VALUES (?, ?)',
+    const { rows } = await client.query(
+      'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
       [email, passwordHash]
     )
-    return { created: true, id: result.insertId }
-  } finally {
-    if (lockAcquired) {
-      await connection.query('SELECT RELEASE_LOCK(?)', [lockName]).catch(() => {})
-    }
-    connection.release()
-  }
+    return { created: true, id: rows[0].id }
+  })
 }
 
 async function updatePassword(email, passwordHash) {
   await pool.query(
-    'UPDATE users SET password_hash = ? WHERE email = ?',
+    'UPDATE users SET password_hash = $1 WHERE LOWER(email) = LOWER($2)',
     [passwordHash, email]
   )
 }

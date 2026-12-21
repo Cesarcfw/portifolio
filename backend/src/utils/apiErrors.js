@@ -60,9 +60,13 @@ function classifyGithubError(error) {
 function classifyDatabaseError(error) {
   const unavailable = new Set([
     'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND',
-    'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR'
+    'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR', '57P01', '57P02',
+    '57P03', '53300', '28P01', 'SELF_SIGNED_CERT_IN_CHAIN',
+    'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID'
   ])
-  return unavailable.has(error?.code) ? 'DATABASE_UNAVAILABLE' : 'DATABASE_QUERY_FAILED'
+  return unavailable.has(error?.code) || /^08[A-Z0-9]{3}$/.test(error?.code || '')
+    ? 'DATABASE_UNAVAILABLE'
+    : 'DATABASE_QUERY_FAILED'
 }
 
 function respondDatabaseError(req, res, error) {

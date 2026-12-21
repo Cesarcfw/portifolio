@@ -22,7 +22,7 @@ O status HTTP continua indicando a categoria da falha. Os códigos são definido
 | `AUTH_TOKEN_EXPIRED` | JWT expirado. | Autenticar novamente. |
 | `ADMIN_SETUP_DENIED` | Configuração inicial não autorizada. | Conferir o processo de configuração inicial. |
 | `PASSWORD_RESET_INVALID` | Link de redefinição inválido, expirado ou já usado. | Solicitar um novo link. |
-| `DATABASE_UNAVAILABLE` | Falha de conexão ou autenticação com MySQL. | Verificar disponibilidade e configuração do banco. |
+| `DATABASE_UNAVAILABLE` | Falha de conexão ou autenticação com PostgreSQL. | Verificar disponibilidade e configuração do banco. |
 | `DATABASE_QUERY_FAILED` | Falha em consulta ou gravação no banco. | Verificar logs do backend e esquema do banco. |
 | `GITHUB_NOT_CONFIGURED` | Usuário ou token do GitHub ausente. | Verificar `GITHUB_USERNAME` e `GITHUB_TOKEN` no backend. |
 | `GITHUB_AUTH_FAILED` | GitHub rejeitou a autenticação (HTTP 401). | Verificar a validade do token no Render. |

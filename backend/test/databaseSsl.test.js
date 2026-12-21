@@ -1,6 +1,23 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { createDatabaseSslConfig } = require('../src/database/sslConfig')
+const { createPostgresConfig } = require('../src/database/postgresConfig')
+
+test('PostgreSQL remoto verifica o certificado mesmo quando a URI da Aiven inclui sslmode', () => {
+  const ca = '-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----'
+  const config = createPostgresConfig({
+    DATABASE_URL: 'postgresql://test:p%40ss@db.example.com:25060/portfolio?sslmode=require',
+    POSTGRES_SSL_CA_BASE64: Buffer.from(ca).toString('base64'),
+  })
+  assert.equal(config.password, 'p@ss')
+  assert.equal(config.port, 25060)
+  assert.deepEqual(config.ssl, { rejectUnauthorized: true, ca })
+})
+
+test('PostgreSQL local dispensa TLS e rejeita URI MySQL', () => {
+  assert.equal(createPostgresConfig({ DATABASE_URL: 'postgresql://test:local@[::1]/portfolio' }).ssl, false)
+  assert.throws(() => createPostgresConfig({ DATABASE_URL: 'mysql://test:local@localhost/portfolio' }))
+})
 
 test('não configura TLS para bancos locais', () => {
   assert.equal(createDatabaseSslConfig({ host: 'localhost' }), undefined)
